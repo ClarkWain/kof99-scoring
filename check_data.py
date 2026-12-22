@@ -38,6 +38,22 @@ check(129 + multipliers[4][0] * (17+18+5) == 209, "normal game")
 for team, score, frame, address, result in read("乱入边界.csv"):
     expected = "进结局" if int(team) >= 7 or int(score)<200 else "八神" if int(score)<280 else "真京"
     check(result.startswith(expected), (team,score))
+# The 1P BUG test uses controlled conditions and stays separate from TAS.
+def bug_frames(name):
+    with (root / "K9999" / name).open(encoding="utf-8-sig", newline="") as f:
+        return {int(r["t"]): r for r in csv.DictReader(f)}
+
+for name, press, base, result in [("run.csv", 112, 9999990, 9999), ("late.csv", 123, 128, 208)]:
+    log = bug_frames(name)
+    check(int(log[press]["key1"]) & 16 and log[1]["base"] == "108", name)
+    if name == "run.csv":
+        check(log[256]["base"] == "108" and log[257]["pending"] == "297C0001", name)
+        check(log[257]["base"] == "9999990" and log[735]["output"] == "9990", name)
+    row = log[950]
+    bonus = sum(int(row[k]) for k in ("lifeBonus", "timeBonus", "perfect", "sweep")) * multipliers[4][0]
+    check(bonus == 80 and int(row["base"]) == base, name)
+    check(min(9999, base % 10000 + bonus) == result == int(row["output"]) == int(log[1550]["rating"]), name)
+    print(name, result)
 for doc in root.rglob("*.md"):
     for link in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8-sig")):
         if "://" not in link:
